@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		D83BE5D12EF72BDE002224A8 /* PrinterKit in Frameworks */ = {isa = PBXBuildFile; productRef = D83BE5D02EF72BDE002224A8 /* PrinterKit */; };
+		D8F00A992EFB0E40007C159E /* PrinterKit in Frameworks */ = {isa = PBXBuildFile; productRef = D8F00A982EFB0E40007C159E /* PrinterKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -31,7 +31,6 @@
 		D83BE59F2EF72B40002224A8 /* Sticky.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sticky.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D83BE5B02EF72B42002224A8 /* StickyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StickyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D83BE5BA2EF72B42002224A8 /* StickyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StickyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		D83BE5CE2EF72B7E002224A8 /* PrinterKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = PrinterKit; path = Packages/PrinterKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -39,6 +38,13 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+			);
+			target = D83BE59E2EF72B40002224A8 /* Sticky */;
+		};
+		D8F00A9D2EFB21F5007C159E /* Exceptions for "Packages" folder in "Sticky" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				PrinterKit,
 			);
 			target = D83BE59E2EF72B40002224A8 /* Sticky */;
 		};
@@ -63,6 +69,14 @@
 			path = StickyUITests;
 			sourceTree = "<group>";
 		};
+		D8F00A952EFB0135007C159E /* Packages */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D8F00A9D2EFB21F5007C159E /* Exceptions for "Packages" folder in "Sticky" target */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,7 +84,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D83BE5D12EF72BDE002224A8 /* PrinterKit in Frameworks */,
+				D8F00A992EFB0E40007C159E /* PrinterKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -94,7 +108,7 @@
 		D83BE5962EF72B40002224A8 = {
 			isa = PBXGroup;
 			children = (
-				D83BE5CE2EF72B7E002224A8 /* PrinterKit */,
+				D8F00A952EFB0135007C159E /* Packages */,
 				D83BE5A12EF72B40002224A8 /* Sticky */,
 				D83BE5B32EF72B42002224A8 /* StickyTests */,
 				D83BE5BD2EF72B42002224A8 /* StickyUITests */,
@@ -137,10 +151,11 @@
 			);
 			fileSystemSynchronizedGroups = (
 				D83BE5A12EF72B40002224A8 /* Sticky */,
+				D8F00A952EFB0135007C159E /* Packages */,
 			);
 			name = Sticky;
 			packageProductDependencies = (
-				D83BE5D02EF72BDE002224A8 /* PrinterKit */,
+				D8F00A982EFB0E40007C159E /* PrinterKit */,
 			);
 			productName = Sticky;
 			productReference = D83BE59F2EF72B40002224A8 /* Sticky.app */;
@@ -670,7 +685,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		D83BE5D02EF72BDE002224A8 /* PrinterKit */ = {
+		D8F00A982EFB0E40007C159E /* PrinterKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PrinterKit;
 		};

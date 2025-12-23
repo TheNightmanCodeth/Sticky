@@ -21,7 +21,7 @@ struct ContentView: View {
   @State private var isLoading = false
 
   var body: some View {
-    NavigationView {
+    NavigationSplitView {
       VStack(spacing: 20) {
         // Status
         statusSection
@@ -57,6 +57,7 @@ struct ContentView: View {
       }
       .padding()
       .navigationTitle("NiimPrint Example")
+    } detail: {
     }
   }
 
@@ -210,24 +211,12 @@ struct ContentView: View {
     defer {
       isLoading = false
     }
-
-    // Create a simple test image
-    guard let image = createTestImage() else {
-      statusMessage = "Failed to create test image"
-      return
-    }
-
-    do {
-      try await printerClient.printImage(image)
-      statusMessage = "Print completed!"
-    } catch {
-      statusMessage = "Print failed: \(error.localizedDescription)"
-    }
+    
+    try! await printerClient.printImage(createTestImage()!)
   }
 
   private func createTestImage() -> CGImage? {
-    let renderer = ImageRenderer(content: TestImage())
-    return renderer.cgImage
+    ImageRenderer(content: TestImage()).cgImage
   }
 }
 
@@ -235,14 +224,18 @@ struct TestImage: View {
   var body: some View {
     VStack {
       Spacer()
-      Rectangle()
-        .fill(.black)
-        .frame(width: 374, height: 100)
+
       Text("The Game")
-        .frame(width: 374, height: 100)
+        .font(.title.pointSize(32))
+        .foregroundStyle(.black)
+        .padding()
+        .background {
+          Capsule()
+            .stroke(.black, lineWidth: 3)
+        }
       Spacer()
     }
     .frame(width: 384, height: 384)
-    .clipShape(Circle())
+    .background(.white)
   }
 }

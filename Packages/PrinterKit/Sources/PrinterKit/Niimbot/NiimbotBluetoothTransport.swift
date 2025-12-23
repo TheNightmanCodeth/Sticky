@@ -7,7 +7,6 @@
 
 @preconcurrency import CoreBluetooth
 import Foundation
-import os
 
 @MainActor @Observable
 public final class NiimbotBluetoothTransport: NSObject {
@@ -56,7 +55,7 @@ public final class NiimbotBluetoothTransport: NSObject {
 
   //  private var receivedData = Data()
 
-  private let logger = Logger(subsystem: "NiimPrint", category: "Bluetooth")
+  private let logger = Logger.niim("Bluetooth")
 
   // MARK: - Initialization
 
@@ -106,10 +105,10 @@ public final class NiimbotBluetoothTransport: NSObject {
     }
     cleanup()
   }
-  
+
   /// Sends data to the printer.
   /// - Parameter data: The data to send
-  public func send(_ data: Data) async throws {
+  public func send(_ data: Data) async throws(NiimPrinterError) {
     guard let peripheral = connectedPeripheral,
       let characteristic = writeCharacteristic
     else {
@@ -132,7 +131,7 @@ public final class NiimbotBluetoothTransport: NSObject {
 
   /// Sends a packet to the printer.
   /// - Parameter packet: The packet to send
-  public func send(packet: NiimbotPacket) async throws {
+  public func send(packet: NiimbotPacket) async throws(NiimPrinterError) {
     try await send(packet.toBytes())
   }
 
@@ -302,7 +301,7 @@ extension NiimbotBluetoothTransport: @MainActor CBPeripheralDelegate {
       logger.error("Read failed: \(error.localizedDescription)")
       return
     } else {
-      
+
     }
 
     if let data = characteristic.value {

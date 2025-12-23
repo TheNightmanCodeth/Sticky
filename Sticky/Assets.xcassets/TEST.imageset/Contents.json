@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "B21_30x15mm_240x120px.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

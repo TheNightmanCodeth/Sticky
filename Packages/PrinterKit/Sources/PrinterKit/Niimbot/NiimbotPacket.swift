@@ -16,17 +16,17 @@ public struct NiimbotPacket {
     respOffset + type
   }
 
-  init(type: UInt8, data: Data, respOffset: UInt8 = 1) {
+  public init(type: UInt8, data: Data, respOffset: UInt8 = 1) {
     self.type = type
     self.data = data
     self.respOffset = respOffset
   }
   
-  init(type: NiimbotRequestCode, data: Data, respOffset: UInt8 = 1) {
+  public init(type: NiimbotRequestCode, data: Data, respOffset: UInt8 = 1) {
     self.init(type: type.rawValue, data: data, respOffset: respOffset)
   }
 
-  init?(fromBytes bytes: Data) {
+  public init?(fromBytes bytes: Data) {
     guard bytes.count >= 7 else { return nil }
     guard bytes.prefix(2) == Data([0x55, 0x55]) else { return nil }
     guard bytes.suffix(2) == Data([0xAA, 0xAA]) else { return nil }
@@ -48,7 +48,7 @@ public struct NiimbotPacket {
     self.init(type: type, data: data)
   }
 
-  func toBytes() -> Data {
+  public func toBytes() -> Data {
     var checksum: UInt8 = type ^ UInt8(data.count)
     for byte in data {
       checksum ^= byte
@@ -62,7 +62,7 @@ public struct NiimbotPacket {
   }
   
   /// Converts this packet's data bytes to an integer using big-endian byte ordering
-  func toInt() -> Int {
+  public func toInt() -> Int {
     self.data.withUnsafeBytes { bytes in
       bytes.bindMemory(to: UInt8.self).reversed().enumerated().reduce(0) { result, element in
         result + (Int(element.element) << (8 * element.offset))
@@ -73,6 +73,7 @@ public struct NiimbotPacket {
 
 extension NiimbotPacket: CustomStringConvertible {
   public var description: String {
-    return "<NiimbotPacket type=\(type) data=\(data)>"
+    let dataDescr = self.data.map { String(format: "0x%02X", $0) }.joined(separator: ", ")
+    return "<NiimbotPacket type=\(type) data=\(dataDescr)>"
   }
 }
