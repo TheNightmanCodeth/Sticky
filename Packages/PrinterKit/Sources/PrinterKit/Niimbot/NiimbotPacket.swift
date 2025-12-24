@@ -11,7 +11,7 @@ public struct NiimbotPacket {
   let type: UInt8
   let data: Data
   let respOffset: UInt8
-  
+
   var respCode: UInt8 {
     respOffset + type
   }
@@ -21,7 +21,7 @@ public struct NiimbotPacket {
     self.data = data
     self.respOffset = respOffset
   }
-  
+
   public init(type: NiimbotRequestCode, data: Data, respOffset: UInt8 = 1) {
     self.init(type: type.rawValue, data: data, respOffset: respOffset)
   }
@@ -60,7 +60,7 @@ public struct NiimbotPacket {
 
     return result
   }
-  
+
   /// Converts this packet's data bytes to an integer using big-endian byte ordering
   public func toInt() -> Int {
     self.data.withUnsafeBytes { bytes in

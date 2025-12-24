@@ -38,27 +38,27 @@ public enum NiimRequestCode: UInt8, Sendable {
 /// Response command codes from NIIM printer.
 /// Response codes are typically request code + 0x01 (or similar offset).
 public enum NiimResponseCode: UInt8, Sendable {
-    case printStart = 0x02
-    case printEnd = 0xF4
-    case pageStart = 0x04
-    case pageEnd = 0xE4           // Keep this - we'll make it optional
-    
-    case setLabelType = 0x33
-    case setLabelDensity = 0x31
-    case setPageSize = 0x14
-    case setQuantity = 0x16
-    
-    case getInfo = 0x41
-    case getRfid = 0x1B
-    case heartbeat = 0xDD
-    case getPrintStatus = 0xB3
-    
-    case printBitmap = 0x86
-    case printBitmapLegacy = 0x84
-    case printClear = 0x30
-    
-    case pageEndAlt = 0xDB        // Some printers use this
-    case genericAck = 0x00        // Generic acknowledgment
+  case printStart = 0x02
+  case printEnd = 0xF4
+  case pageStart = 0x04
+  case pageEnd = 0xE4  // Keep this - we'll make it optional
+
+  case setLabelType = 0x33
+  case setLabelDensity = 0x31
+  case setPageSize = 0x14
+  case setQuantity = 0x16
+
+  case getInfo = 0x41
+  case getRfid = 0x1B
+  case heartbeat = 0xDD
+  case getPrintStatus = 0xB3
+
+  case printBitmap = 0x86
+  case printBitmapLegacy = 0x84
+  case printClear = 0x30
+
+  case pageEndAlt = 0xDB  // Some printers use this
+  case genericAck = 0x00  // Generic acknowledgment
 }
 
 /// Info keys for getInfo command.
@@ -141,8 +141,8 @@ public enum NiimConnectionState: Sendable, Equatable {
   case connected
   case printing
   case error(Error)
-  
-  public static func ==(lhs: NiimConnectionState, rhs: NiimConnectionState) -> Bool {
+
+  public static func == (lhs: NiimConnectionState, rhs: NiimConnectionState) -> Bool {
     switch (lhs, rhs) {
     case (.disconnected, .disconnected):
       return true

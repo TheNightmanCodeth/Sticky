@@ -211,7 +211,7 @@ struct ContentView: View {
     defer {
       isLoading = false
     }
-    
+
     try! await printerClient.printImage(createTestImage()!)
   }
 
