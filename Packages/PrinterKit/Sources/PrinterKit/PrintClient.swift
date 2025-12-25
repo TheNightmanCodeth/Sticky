@@ -10,14 +10,20 @@ import Foundation
 
 //import OSLog
 
-@MainActor @Observable
-public final class NiimPrintClient {
-  public let transport: NiimbotBluetoothTransport = .init()
+@Observable @MainActor
+public final class NiimPrintClient<Transport>
+where
+  Transport: PrinterTransport, Transport.Packet == NiimbotPacket,
+  Transport.TransportError == NiimPrinterError
+{
+  public let transport: Transport
   public var currentPrinterInfo: NiimbotPrinterInfo = .init()
   private let logger = Logger.niim("Client")
   private var progress: Int = 0
 
-  public init() {}
+  public init(transport: Transport) {
+    self.transport = transport
+  }
 
   private func setDensity(to density: NiimPrintDensity) async {
     do {
@@ -68,7 +74,7 @@ public final class NiimPrintClient {
 
     // Send bitmap data packets
     for packet in ImageEncoder.encodeImageToPackets(image: bitmap) {
-      try await transport.send(packet: packet)
+      try await transport.send(packet)
     }
 
     // Send end page
@@ -108,7 +114,7 @@ public final class NiimPrintClient {
 
   private func send(_ packet: NiimbotPacket) async throws(NiimPrinterError) -> NiimbotPacket {
     do {
-      try await transport.send(packet: packet)
+      try await transport.send(packet)
       for await msg in transport.messages {
         if let response = NiimbotPacket(fromBytes: msg) {
           if response.type == packet.respCode || (packet.respCode == 49 && response.type == 51) {
@@ -123,54 +129,6 @@ public final class NiimPrintClient {
     }
     fatalError("This is unreachable")
   }
-
-  public func setLabelDensity(_ density: UInt8 = 3) async {
-    let packet = NiimbotPacket(
-      type: .setLabelDensity,
-      data: .init([density]),
-      respOffset: 16
-    )
-
-    do {
-      try await transport.send(packet: packet)
-      for await msg in transport.messages {
-        if let response = NiimbotPacket(fromBytes: msg) {
-          print("Got \(response.type), expecting: \(packet.respCode)")
-          if response.type == packet.respCode {
-            print("Info: setDensity \(response.toInt() == 0 ? "false" : "true")")
-            break
-          }
-        }
-      }
-    } catch {
-
-    }
-  }
-
-  public func getInfo() async {
-    for key in [NiimbotInfo.battery, NiimbotInfo.battery] {
-      let packet = NiimbotPacket(
-        type: .getInfo,
-        data: .init([key.rawValue]),
-        respOffset: key.rawValue
-      )
-
-      do {
-        try await transport.send(packet: packet)
-        for await msg in transport.messages {
-          if let response = NiimbotPacket(fromBytes: msg) {
-            print("Got \(response.type), expecting: \(packet.respCode)")
-            if response.type == packet.respCode {
-              currentPrinterInfo.update(key, from: response)
-              print("Info: batt \(currentPrinterInfo.battery ?? -1)")
-              break
-            }
-          }
-        }
-      } catch { return }
-    }
-
-  }
 }
 
 @Observable
@@ -179,21 +137,4 @@ public class NiimbotPrinterInfo {
   public private(set) var softwareVersion: Int?
   public private(set) var hardwareVersion: Int?
   public private(set) var battery: Int?
-
-  func update(_ key: NiimbotInfo, from packet: NiimbotPacket) {
-    print("updating \(key) from \(packet.type) | \(packet.data.description)")
-    switch key {
-    case .deviceSerial:
-      // packet.data.hex() in python
-      serial = String(data: packet.data, encoding: .utf8)
-    case .softwareVersion:
-      softwareVersion = packet.toInt() / 100
-    case .hardwareVersion:
-      hardwareVersion = packet.toInt() / 100
-    case .battery:
-      battery = packet.toInt() / 100
-    default:
-      return
-    }
-  }
 }

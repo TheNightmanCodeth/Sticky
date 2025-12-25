@@ -8,8 +8,8 @@
 @preconcurrency import CoreBluetooth
 import Foundation
 
-@MainActor @Observable
-public final class NiimbotBluetoothTransport: NSObject {
+@MainActor
+public final class BluetoothPrinterTransport: NSObject, PrinterTransport {
 
   // MARK: - Constants
 
@@ -37,8 +37,8 @@ public final class NiimbotBluetoothTransport: NSObject {
 
   // MARK: - Published Properties
 
-  public private(set) var connectionState: NiimConnectionState = .disconnected
-  public private(set) var discoveredPrinters: [NiimDiscoveredPrinter] = []
+  public private(set) var connectionState: ConnectionState = .disconnected
+  public private(set) var discoveredPrinters: AsyncStream<BluetoothDiscoveredPrinter>
   public private(set) var messages: AsyncStream<Data>
 
   //  public let (messagesStream, messagesContinuation) = /*AsyncStream*/<Data>.makeStream()
@@ -50,10 +50,7 @@ public final class NiimbotBluetoothTransport: NSObject {
   private var writeCharacteristic: CBCharacteristic?
   private var notifyCharacteristic: CBCharacteristic?
   private let messagesContinuation: AsyncStream<Data>.Continuation
-
-  private var scanStopTask: Task<(), Never>?
-
-  //  private var receivedData = Data()
+  private let discoveredPrintersContinuation: AsyncStream<BluetoothDiscoveredPrinter>.Continuation
 
   private let logger = Logger.niim("Bluetooth")
 
@@ -61,6 +58,8 @@ public final class NiimbotBluetoothTransport: NSObject {
 
   public override init() {
     (messages, messagesContinuation) = AsyncStream<Data>.makeStream()
+    (discoveredPrinters, discoveredPrintersContinuation) = AsyncStream<BluetoothDiscoveredPrinter>
+      .makeStream()
     super.init()
     centralManager = CBCentralManager(delegate: nil, queue: nil)
     centralManager.delegate = self
@@ -73,23 +72,18 @@ public final class NiimbotBluetoothTransport: NSObject {
   ///
   /// > Important:
   /// > The scan will be stopped automatically when a device is selected or after 30 seconds
-  public func startScan() {
+  public func startScanning() {
     centralManager.scanForPeripherals(
       withServices: nil,  // [Self.serviceUUID, Self.altServiceUUID],
       options: [CBCentralManagerScanOptionAllowDuplicatesKey: false]
     )
-
-    scanStopTask = Task.detached(name: "stop-scan") { [weak self] in
-      try? await Task.sleep(for: .seconds(30))
-      guard !Task.isCancelled else { return }
-      await MainActor.run { [weak self] in
-        guard let self, self.centralManager.isScanning else { return }
-        self.centralManager.stopScan()
-      }
-    }
   }
 
-  public func connect(to printer: NiimDiscoveredPrinter) async throws {
+  public func stopScanning() {
+    centralManager.stopScan()
+  }
+
+  public func connect(to printer: BluetoothDiscoveredPrinter) async throws(NiimPrinterError) {
     guard centralManager.state == .poweredOn else {
       throw NiimPrinterError.bluetoothUnavailable
     }
@@ -108,7 +102,7 @@ public final class NiimbotBluetoothTransport: NSObject {
 
   /// Sends data to the printer.
   /// - Parameter data: The data to send
-  public func send(_ data: Data) async throws(NiimPrinterError) {
+  public func send(data: Data) async throws(NiimPrinterError) {
     guard let peripheral = connectedPeripheral,
       let characteristic = writeCharacteristic
     else {
@@ -131,31 +125,14 @@ public final class NiimbotBluetoothTransport: NSObject {
 
   /// Sends a packet to the printer.
   /// - Parameter packet: The packet to send
-  public func send(packet: NiimbotPacket) async throws(NiimPrinterError) {
-    try await send(packet.toBytes())
+  public func send(_ packet: NiimbotPacket) async throws(NiimPrinterError) {
+    try await send(data: packet.toBytes())
   }
-
-  //  public func connect(identifier: UUID) async throws {
-  //    guard centralManager.state == .poweredOn else {
-  //      throw NiimPrinterError.bluetoothUnavailable
-  //    }
-  //
-  //    let peripherals = centralManager.retrievePeripherals(withIdentifiers: [identifier])
-  //    guard let peripheral = peripherals.first else {
-  //      throw NiimPrinterError.deviceNotFound
-  //    }
-  //
-  //    connectionState = .connecting
-  //
-  //    centralManager.connect(peripheral, options: nil)
-  //  }
 
   private func cleanup() {
     connectedPeripheral = nil
     writeCharacteristic = nil
     notifyCharacteristic = nil
-    scanStopTask?.cancel()
-    //    receivedData.removeAll()
     messagesContinuation.finish()
     connectionState = .disconnected
   }
@@ -163,7 +140,7 @@ public final class NiimbotBluetoothTransport: NSObject {
 
 // MARK: - CBCentralManagerDelegate
 
-extension NiimbotBluetoothTransport: @MainActor CBCentralManagerDelegate {
+extension BluetoothPrinterTransport: @MainActor CBCentralManagerDelegate {
   public func centralManagerDidUpdateState(_ central: CBCentralManager) {
     logger.info("Bluetooth state: \(String(describing: central.state.rawValue))")
     if central.state != .poweredOn {
@@ -180,27 +157,21 @@ extension NiimbotBluetoothTransport: @MainActor CBCentralManagerDelegate {
     rssi RSSI: NSNumber
   ) {
     let name = peripheral.name ?? advertisementData[CBAdvertisementDataLocalNameKey] as? String
-    logger.debug("Discovered something: \(name ?? "nil"), \(peripheral.identifier)")
 
-    // Filter for NIIM printers (they typically have "NIIM" or model names in their name)
-    let isNiimPrinter =
-      name?.uppercased().contains("NIIM") == true || name?.uppercased().contains("D11") == true
-      || name?.uppercased().contains("D110") == true || name?.uppercased().contains("B21") == true
-      || name?.uppercased().contains("B18") == true || name?.uppercased().contains("B1") == true
-
-    if isNiimPrinter {
-      let printer = NiimDiscoveredPrinter(
+    if let name, isNiimPrinter(name) {
+      logger.info("Discovered printer: \(name)")
+      let printer = BluetoothDiscoveredPrinter(
         peripheral: peripheral,
-        name: name ?? "Unknown NIIM Printer",
+        name: name,
         rssi: RSSI.intValue
       )
-
-      if !discoveredPrinters.contains(where: { $0.peripheral.identifier == peripheral.identifier }
-      ) {
-        discoveredPrinters.append(printer)
-        logger.info("Discovered printer: \(printer.name)")
-      }
+      discoveredPrintersContinuation.yield(printer)
     }
+  }
+
+  private func isNiimPrinter(_ name: String) -> Bool {
+    let keywords = ["NIIM", "D11", "D110", "B21", "B18", "B1"]
+    return keywords.contains(where: { name.contains($0) })
   }
 
   // MARK: Connected to Peripheral
@@ -218,7 +189,7 @@ extension NiimbotBluetoothTransport: @MainActor CBCentralManagerDelegate {
 
 // MARK: - CBPeripheralDelegate
 
-extension NiimbotBluetoothTransport: @MainActor CBPeripheralDelegate {
+extension BluetoothPrinterTransport: @MainActor CBPeripheralDelegate {
 
   // MARK: Discovered Services
 
@@ -259,20 +230,13 @@ extension NiimbotBluetoothTransport: @MainActor CBPeripheralDelegate {
       logger.info("Discovered characteristic: \(characteristic.uuid)")
 
       // Check for write characteristic
-      if characteristic.uuid == Self.writeCharacteristicUUID
-        || characteristic.uuid == Self.altWriteCharacteristicUUID
-        || characteristic.properties.contains(.write)
-        || characteristic.properties.contains(.writeWithoutResponse)
-      {
+      if isWriteCharacteristic(characteristic) {
         writeCharacteristic = characteristic
         logger.info("Found write characteristic")
       }
 
       // Check for notify characteristic
-      if characteristic.uuid == Self.notifyCharacteristicUUID
-        || characteristic.uuid == Self.altNotifyCharacteristicUUID
-        || characteristic.properties.contains(.notify)
-      {
+      if isNotifyCharacteristic(characteristic) {
         notifyCharacteristic = characteristic
         peripheral.setNotifyValue(true, for: characteristic)
         logger.info("Found notify characteristic")
@@ -283,11 +247,23 @@ extension NiimbotBluetoothTransport: @MainActor CBPeripheralDelegate {
     if writeCharacteristic != nil {
       logger.info("Connection completed")
       connectionState = .connected
-      scanStopTask?.cancel()
       if centralManager.isScanning {
         centralManager.stopScan()
       }
     }
+  }
+
+  private func isWriteCharacteristic(_ characteristic: CBCharacteristic) -> Bool {
+    characteristic.uuid == Self.writeCharacteristicUUID
+      || characteristic.uuid == Self.altWriteCharacteristicUUID
+      || characteristic.properties.contains(.write)
+      || characteristic.properties.contains(.writeWithoutResponse)
+  }
+
+  private func isNotifyCharacteristic(_ characteristic: CBCharacteristic) -> Bool {
+    characteristic.uuid == Self.notifyCharacteristicUUID
+      || characteristic.uuid == Self.altNotifyCharacteristicUUID
+      || characteristic.properties.contains(.notify)
   }
 
   // MARK: - Characteristic Value Updated
@@ -297,15 +273,12 @@ extension NiimbotBluetoothTransport: @MainActor CBPeripheralDelegate {
     didUpdateValueFor characteristic: CBCharacteristic,
     error: Error?
   ) {
-    if let error = error {
+    if let error {
       logger.error("Read failed: \(error.localizedDescription)")
       return
-    } else {
-
     }
 
     if let data = characteristic.value {
-      //      receivedData.append(data)
       logger.info("Got some data: \(data), \(NiimbotPacket(fromBytes: data)?.description ?? "nil")")
       messagesContinuation.yield(data)
     }
@@ -315,17 +288,17 @@ extension NiimbotBluetoothTransport: @MainActor CBPeripheralDelegate {
 
   private func failConnection(with error: Error) {
     cleanup()
-    //    if let continuation = pendingConnection {
-    //      pendingConnection = nil
-    //      continuation.resume(throwing: NiimPrinterError.connectionFailed(error.localizedDescription))
-    //    }
   }
 }
 
 // MARK: - NiimDiscoveredPrinter
 
+public protocol DiscoveredPrinter: Identifiable, Sendable, Equatable {
+  var name: String { get }
+}
+
 /// Represents a discovered NIIM printer.
-public struct NiimDiscoveredPrinter: Identifiable, Sendable, Equatable {
+public struct BluetoothDiscoveredPrinter: DiscoveredPrinter {
   public let id: UUID
   let peripheral: CBPeripheral
   public let name: String

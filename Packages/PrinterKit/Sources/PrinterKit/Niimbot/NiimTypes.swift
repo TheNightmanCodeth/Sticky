@@ -135,14 +135,14 @@ public enum NiimLabelType: Int, Sendable {
 }
 
 /// Connection state for the printer.
-public enum NiimConnectionState: Sendable, Equatable {
+public enum ConnectionState: Sendable, Equatable {
   case disconnected
   case connecting
   case connected
   case printing
   case error(Error)
 
-  public static func == (lhs: NiimConnectionState, rhs: NiimConnectionState) -> Bool {
+  public static func == (lhs: ConnectionState, rhs: ConnectionState) -> Bool {
     switch (lhs, rhs) {
     case (.disconnected, .disconnected):
       return true

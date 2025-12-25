@@ -7,7 +7,7 @@
 
 import Foundation
 
-public struct NiimbotPacket {
+public struct NiimbotPacket: PrinterTransportPacket {
   let type: UInt8
   let data: Data
   let respOffset: UInt8
@@ -59,15 +59,6 @@ public struct NiimbotPacket {
     result.append(contentsOf: [checksum, 0xAA, 0xAA])
 
     return result
-  }
-
-  /// Converts this packet's data bytes to an integer using big-endian byte ordering
-  public func toInt() -> Int {
-    self.data.withUnsafeBytes { bytes in
-      bytes.bindMemory(to: UInt8.self).reversed().enumerated().reduce(0) { result, element in
-        result + (Int(element.element) << (8 * element.offset))
-      }
-    }
   }
 }
 

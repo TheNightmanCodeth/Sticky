@@ -9,16 +9,12 @@ import PrinterKit
 import SwiftData
 import SwiftUI
 
-#if os(macOS)
-  typealias UIImage = NSImage
-//typealias UIGraphicsBeginImageContextWithOptions = NSGraphicsContext.
-#endif
-
 struct ContentView: View {
-  @State private var printerClient: NiimPrintClient = .init()
-  @State private var discoveredPrinters: [NiimDiscoveredPrinter] = []
+  @State private var printerClient: NiimPrintClient = .init(transport: BluetoothPrinterTransport())
   @State private var statusMessage = "Ready to scan"
+  @State private var discoveredPrinters: [BluetoothDiscoveredPrinter] = []
   @State private var isLoading = false
+  @State private var isConnected: Bool = false
 
   var body: some View {
     NavigationSplitView {
@@ -35,20 +31,16 @@ struct ContentView: View {
         }
 
         // Print button
-        if case .connected = printerClient.transport.connectionState {
+        if isConnected {
           printSection
         }
 
         Spacer()
       }
-      .onChange(of: printerClient.transport.discoveredPrinters) {
-        self.discoveredPrinters = printerClient.transport.discoveredPrinters
-      }
-      .onChange(of: printerClient.transport.connectionState) { _, connectionState in
-        if case .connected = connectionState {
-          Task {
-            await printerClient.getInfo()
-          }
+      .task {
+        for await printer in printerClient.transport.discoveredPrinters {
+          guard !discoveredPrinters.contains(where: { $0.id == printer.id }) else { continue }
+          discoveredPrinters.append(printer)
         }
       }
       .onChange(of: printerClient.currentPrinterInfo.battery) {
@@ -185,10 +177,10 @@ struct ContentView: View {
 
   private func scan() async {
     statusMessage = "Scanning..."
-    printerClient.transport.startScan()
+    printerClient.transport.startScanning()
   }
 
-  private func connect(to printerDevice: NiimDiscoveredPrinter) async {
+  private func connect(to printerDevice: BluetoothDiscoveredPrinter) async {
     isLoading = true
     statusMessage = "Connecting to \(printerDevice.name)..."
 
@@ -199,6 +191,7 @@ struct ContentView: View {
     do {
       try await printerClient.transport.connect(to: printerDevice)
       statusMessage = "Connected successfully"
+      isConnected = true
     } catch {
       statusMessage = "Connection failed: \(error.localizedDescription)"
     }
@@ -216,7 +209,15 @@ struct ContentView: View {
   }
 
   private func createTestImage() -> CGImage? {
-    ImageRenderer(content: TestImage()).cgImage
+    ImageRenderer(
+      content:
+        CircularJarLidBasic(
+          title: "Nightcap",
+          subtitle: "Peterson",
+          date: "11/2025",
+          size: 384
+        )
+    ).cgImage
   }
 }
 
@@ -225,7 +226,7 @@ struct TestImage: View {
     VStack {
       Spacer()
 
-      Text("The Game")
+      Text("Maddy iz gay")
         .font(.title.pointSize(32))
         .foregroundStyle(.black)
         .padding()
