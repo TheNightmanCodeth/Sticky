@@ -10,7 +10,7 @@ import Foundation
 
 //import OSLog
 
-@Observable @MainActor
+@Observable
 public final class NiimPrintClient<Transport>
 where
   Transport: PrinterTransport, Transport.Packet == NiimbotPacket,

@@ -8,7 +8,7 @@
 @preconcurrency import CoreBluetooth
 import Foundation
 
-@MainActor
+@Observable
 public final class BluetoothPrinterTransport: NSObject, PrinterTransport {
 
   // MARK: - Constants
@@ -140,7 +140,7 @@ public final class BluetoothPrinterTransport: NSObject, PrinterTransport {
 
 // MARK: - CBCentralManagerDelegate
 
-extension BluetoothPrinterTransport: @MainActor CBCentralManagerDelegate {
+extension BluetoothPrinterTransport: CBCentralManagerDelegate {
   public func centralManagerDidUpdateState(_ central: CBCentralManager) {
     logger.info("Bluetooth state: \(String(describing: central.state.rawValue))")
     if central.state != .poweredOn {
@@ -189,7 +189,7 @@ extension BluetoothPrinterTransport: @MainActor CBCentralManagerDelegate {
 
 // MARK: - CBPeripheralDelegate
 
-extension BluetoothPrinterTransport: @MainActor CBPeripheralDelegate {
+extension BluetoothPrinterTransport: CBPeripheralDelegate {
 
   // MARK: Discovered Services
 

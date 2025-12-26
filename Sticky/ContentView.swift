@@ -51,6 +51,27 @@ struct ContentView: View {
       .navigationTitle("NiimPrint Example")
     } detail: {
     }
+    .toolbar {
+      
+      ToolbarItem(placement: .primaryAction) {
+        Menu("Printer", systemImage: isConnected ? "printer.fill" : "printer") {
+          VStack {
+            if !discoveredPrinters.isEmpty {
+              ForEach(discoveredPrinters) { printerDevice in
+                Button(printerDevice.name) {
+                  Task { await connect(to: printerDevice) }
+                }
+              }
+            } else {
+              ProgressView("Scanning...")
+                .onAppear {
+                  printerClient.transport.startScanning()
+                }
+            }
+          }
+        }
+      }
+    }
   }
 
   private var statusSection: some View {

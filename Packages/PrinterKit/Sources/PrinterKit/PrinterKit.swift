@@ -1,5 +1,4 @@
-@MainActor
-public protocol PrinterTransport: Sendable {
+public protocol PrinterTransport {
   associatedtype DiscoveredPrinterType: DiscoveredPrinter
   associatedtype TransportError: Error
   associatedtype Packet: PrinterTransportPacket
